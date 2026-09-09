@@ -21,6 +21,16 @@ Keep the checkout, installed dependencies, and toolchain in the same operating s
 
 Install dependencies separately in each environment because native binaries and links can differ between operating systems. Test results apply to the environment where the tests ran; Windows-specific behavior still needs native Windows validation.
 
+On affected native Windows hosts where the frontend `vite build` minification step stops making progress, set `DSH_BUILD_WEB_MINIFY=terser` before `pnpm run build`. The accepted values are `esbuild` (default), `terser`, and `false` for diagnosis.
+
+The source-launch form of `pnpm dsh` (see the `dsh` script in the repo root [package.json](../package.json)) loads the CLI through `node --import tsx/esm apps/cli/src/bin.ts`. On some native Windows hosts that loader blocks early, so the process never even prints the `dsh web:` startup URL line. As long as `pnpm run build` has already completed successfully you can bypass the source wrapper and run any profile directly through the built CLI entry point:
+
+```sh
+node apps/cli/lib/bin.js web
+```
+
+This entry point matches the released package. After startup it prints the `dsh web:` URL carrying the fresh process token and opens the page in the default browser; append `--no-open` to run only the server without opening a browser. Other profiles (for example `headless` or `--profile rescue`) use the same entry point in the form `node apps/cli/lib/bin.js <profile-or-alias> ...`.
+
 ### First-time setup
 
 Install dependencies from the repo root:
@@ -105,6 +115,8 @@ The real DeepSeek adapter and key-backed agent demos read credentials from the e
 DEEPSEEK_API_KEY=sk-...
 DEEPSEEK_BASE_URL=https://... # optional
 ```
+
+Local Web builds also accept `DSH_BUILD_WEB_MINIFY` for troubleshooting native Windows minifier stalls. Use `terser` to bypass the default `esbuild` minifier on affected hosts, and `false` only to confirm that the hang is in minification rather than in module transform or chunk graph generation.
 
 `DEEPSEEK_BASE_URL` is optional and defaults to the public API. Never commit real credentials. The real-API e2e suites self-skip when `DEEPSEEK_API_KEY` is not set.
 

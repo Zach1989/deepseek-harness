@@ -10,6 +10,18 @@ const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite ca
   + 'From a repository checkout, run `pnpm dsh web`; an installed package uses `dsh web`. '
   + 'For client-plugin HMR, run `pnpm dsh web` together with `pnpm run dev:web`.'
 const DEFAULT_CLIENT_TITLE = 'DSH Local Build'
+const WEB_BUILD_MINIFY_SELECTOR = 'DSH_BUILD_WEB_MINIFY'
+
+/** Resolve the Web build minifier selected for local troubleshooting. */
+function resolveWebBuildMinifier(environment: NodeJS.ProcessEnv = process.env): 'esbuild' | 'terser' | false {
+  const value = environment[WEB_BUILD_MINIFY_SELECTOR]
+  if (value === undefined || value === '') return 'esbuild'
+  if (value === 'false') return false
+  if (value === 'esbuild' || value === 'terser') return value
+  throw new Error(
+    `${WEB_BUILD_MINIFY_SELECTOR} must be "esbuild", "terser", or "false"; got ${JSON.stringify(value)}`,
+  )
+}
 
 /** Escape build-time text before placing it in the HTML title element. */
 function escapeHtmlText(value: string): string {
@@ -146,6 +158,7 @@ export default defineConfig({
     // The worker bootstrap holds its page at top-level await; Vite's default
     // `modules` target (es2020-era) rejects that syntax.
     target: 'es2022',
+    minify: resolveWebBuildMinifier(),
     sourcemap: true,
     rollupOptions: {
       input: {

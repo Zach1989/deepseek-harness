@@ -23,6 +23,16 @@
 
 在每种环境中分别安装依赖，因为不同操作系统使用的原生二进制和链接可能不同。测试结果适用于执行测试的环境；Windows 特有行为仍需在原生 Windows 上验证。
 
+如果受影响的原生 Windows 宿主机在前端 `vite build` 的压缩阶段长期无进展，请在 `pnpm run build` 前把 `DSH_BUILD_WEB_MINIFY` 设为 `terser`。该变量接受 `esbuild`（默认值）、`terser` 与仅用于诊断的 `false`。
+
+`pnpm dsh` 的源码启动方式（见 [根包 package.json](../package.json) 中的 `dsh` 脚本）通过 `node --import tsx/esm apps/cli/src/bin.ts` 加载 CLI。在部分原生 Windows 宿主机上，这一步会在 tsx 加载器早期阻塞，导致连 `dsh web:` 的启动 URL 行都打印不出来。只要已经成功执行过 `pnpm run build`，就可以绕过源码启动包装，直接使用已构建的 CLI 入口来运行所有 profile：
+
+```sh
+node apps/cli/lib/bin.js web
+```
+
+该入口与发行包等价，启动后会打印带新进程 token 的 `dsh web:` URL，并在默认浏览器中打开页面；追加 `--no-open` 可仅运行服务器而不打开浏览器。其他 profile（如 `headless`、`--profile rescue`）同样走 `node apps/cli/lib/bin.js <profile-or-alias> ...`。
+
 ### 首次搭建
 
 在仓库根目录安装依赖：
@@ -109,6 +119,8 @@ pnpm run build
 DEEPSEEK_API_KEY=sk-...
 DEEPSEEK_BASE_URL=https://... # optional
 ```
+
+本地 Web 构建还接受 `DSH_BUILD_WEB_MINIFY`，用于排查原生 Windows 上的压缩器停滞。受影响宿主机可将其设为 `terser` 以绕过默认的 `esbuild` 压缩器；`false` 仅用于确认卡点位于压缩阶段，而非模块转换或 chunk 图生成。
 
 `DEEPSEEK_BASE_URL` 可选，默认为公开 API。请勿提交真实凭证。未设置 `DEEPSEEK_API_KEY` 时，真实 API 的 e2e 套件会自动跳过。
 

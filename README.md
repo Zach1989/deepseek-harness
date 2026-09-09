@@ -38,7 +38,15 @@ pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+`pnpm run build` prepares the repository artifacts and ends with the frontend `vite build` step. On native Windows, keep the checkout, installed dependencies, and the pnpm store in the same operating-system environment and filesystem; if that stage stops making progress on an affected host, set `DSH_BUILD_WEB_MINIFY` to `terser` before `pnpm run build`, or prefer WSL 2. See the [development guide](docs/development.md).
+
+The `pnpm dsh web` source-launch wrapper loads `apps/cli/src/bin.ts` through `node --import tsx/esm`. On some native Windows hosts that loader blocks early, so the process never even prints a `dsh web:` line. As long as `pnpm run build` has already completed successfully you can bypass the source wrapper and run the built CLI entry point directly:
+
+```sh
+node apps/cli/lib/bin.js web
+```
+
+This entry point matches the released package. After startup it prints the `dsh web:` URL carrying the fresh process token and opens the page in the default browser. As with the source launch, append `--no-open` to run only the server without opening a browser.
 
 ## Community and support
 

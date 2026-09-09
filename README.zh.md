@@ -42,7 +42,15 @@ pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
+`pnpm run build` 会准备仓库产物，并在最后执行前端 `vite build` 阶段。原生 Windows 上请将检出目录、依赖安装目录和 pnpm store 保持在同一操作系统与文件系统中；如果该阶段长期无进展，请在 `pnpm run build` 前把 `DSH_BUILD_WEB_MINIFY` 设为 `terser`，或优先改用 WSL 2，并参见[开发指南](docs/development.zh.md)。
+
+`pnpm dsh web` 的源码启动包装依赖 `node --import tsx/esm` 加载 `apps/cli/src/bin.ts`。在部分原生 Windows 宿主机上，这一步会在 tsx 加载器早期阻塞，导致连 `dsh web:` 行都打印不出来；只要 `pnpm run build` 已经成功完成，就可以绕过源码启动包装，直接使用已构建的 CLI 入口：
+
+```sh
+node apps/cli/lib/bin.js web
+```
+
+该入口与发行包等价，启动后会打印带进程 token 的 `dsh web:` URL，并在默认浏览器中打开页面；与源码启动一样，追加 `--no-open` 可仅运行服务器而不打开浏览器。
 
 ## 社区与支持
 
